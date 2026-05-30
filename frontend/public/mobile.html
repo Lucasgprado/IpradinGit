@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>IPradin Mobile</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f5f5f5;
+      color: #1a1a1a;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    /* HEADER */
+    .header {
+      background: linear-gradient(135deg, #2a1a0e, #3b2416);
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+    }
+    .header h1 { color: #fff; font-size: 1.1rem; font-weight: 800; }
+    .header span { color: rgba(255,255,255,0.6); font-size: 0.78rem; }
+
+    /* BOTÃO ADD */
+    .btn-add {
+      background: #f5c08a;
+      color: #3b2416;
+      border: none;
+      border-radius: 20px;
+      padding: 8px 16px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    /* CONTEÚDO */
+    .content { padding: 16px; }
+
+    /* LOADING / ERRO */
+    .estado {
+      text-align: center;
+      padding: 60px 20px;
+      color: #aaa;
+      font-size: 0.9rem;
+    }
+    .estado .icone { font-size: 2.5rem; margin-bottom: 12px; }
+
+    /* CARD RESTAURANTE */
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      margin-bottom: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    }
+    .card-img {
+      width: 100%;
+      height: 140px;
+      object-fit: cover;
+      background: #e8e4e0;
+      display: block;
+    }
+    .card-img-placeholder {
+      width: 100%;
+      height: 140px;
+      background: linear-gradient(135deg, #e8e4e0, #d5cfc8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+    }
+    .card-body { padding: 14px; }
+    .card-nome { font-weight: 800; font-size: 1rem; margin-bottom: 4px; }
+    .card-info { display: flex; gap: 10px; font-size: 0.78rem; color: #888; margin-bottom: 10px; flex-wrap: wrap; }
+    .card-info span { display: flex; align-items: center; gap: 3px; }
+    .card-acoes { display: flex; gap: 8px; }
+
+    .btn-editar {
+      flex: 1;
+      padding: 9px;
+      background: #f5f0ed;
+      color: #3b2416;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .btn-excluir {
+      flex: 1;
+      padding: 9px;
+      background: #fef2f2;
+      color: #dc2626;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    /* MODAL */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      z-index: 200;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-overlay.aberto { display: flex; }
+
+    .modal {
+      background: #fff;
+      border-radius: 20px 20px 0 0;
+      padding: 24px 20px 40px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      animation: slideUp .25s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to   { transform: translateY(0); }
+    }
+
+    .modal-titulo {
+      font-weight: 900;
+      font-size: 1.1rem;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-fechar {
+      background: #f5f0ed;
+      border: none;
+      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      font-size: 1rem;
+      cursor: pointer;
+      color: #3b2416;
+    }
+
+    /* CAMPOS DO FORM */
+    .campo { margin-bottom: 14px; }
+    .campo label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #888;
+      letter-spacing: 0.06em;
+      margin-bottom: 5px;
+    }
+    .campo input, .campo textarea, .campo select {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid #e8e4e0;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      outline: none;
+      background: #fff;
+      transition: border .15s;
+    }
+    .campo input:focus, .campo textarea:focus {
+      border-color: #3b2416;
+    }
+    .campo textarea { resize: vertical; min-height: 70px; }
+
+    .btn-salvar {
+      width: 100%;
+      padding: 14px;
+      background: #3b2416;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .btn-salvar:disabled { background: #a0856e; cursor: not-allowed; }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #1a1a1a;
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 20px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      z-index: 999;
+      transition: transform .3s ease;
+      white-space: nowrap;
+    }
+    .toast.visivel { transform: translateX(-50%) translateY(0); }
+    .toast.sucesso { background: #16a34a; }
+    .toast.erro    { background: #dc2626; }
+
+    /* CONFIRMAÇÃO DELETE */
+    .modal-confirm {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      z-index: 300;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-confirm.aberto { display: flex; }
+    .confirm-box {
+      background: #fff;
+      border-radius: 16px;
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 320px;
+      text-align: center;
+    }
+    .confirm-box h3 { font-weight: 900; margin-bottom: 8px; }
+    .confirm-box p  { color: #888; font-size: 0.88rem; margin-bottom: 20px; }
+    .confirm-acoes  { display: flex; gap: 10px; }
+    .btn-cancelar {
+      flex: 1; padding: 11px;
+      background: #f5f0ed; color: #3b2416;
+      border: none; border-radius: 10px;
+      font-weight: 700; cursor: pointer;
+    }
+    .btn-confirmar {
+      flex: 1; padding: 11px;
+      background: #dc2626; color: #fff;
+      border: none; border-radius: 10px;
+      font-weight: 700; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div>
+    <h1>🍔 IPradin Mobile</h1>
+    <span>Gerenciar Restaurantes</span>
+  </div>
+  <button class="btn-add" onclick="abrirModalNovo()">+ Novo</button>
+</div>
+
+<!-- LISTA -->
+<div class="content">
+  <div id="lista">
+    <div class="estado">
+      <div class="icone">⏳</div>
+      <p>Carregando restaurantes...</p>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL FORM -->
+<div class="modal-overlay" id="modalOverlay" onclick="fecharModalSeFora(event)">
+  <div class="modal">
+    <div class="modal-titulo">
+      <span id="modalTitulo">Novo Restaurante</span>
+      <button class="modal-fechar" onclick="fecharModal()">✕</button>
+    </div>
+
+    <div class="campo">
+      <label>NOME *</label>
+      <input type="text" id="fNome" placeholder="Ex: Burguer House" />
+    </div>
+    <div class="campo">
+      <label>CATEGORIA</label>
+      <input type="text" id="fCategoria" placeholder="Ex: Hambúrguer, Pizza..." />
+    </div>
+    <div class="campo">
+      <label>DESCRIÇÃO</label>
+      <textarea id="fDescricao" placeholder="Breve descrição do restaurante"></textarea>
+    </div>
+    <div class="campo">
+      <label>ENDEREÇO</label>
+      <input type="text" id="fEndereco" placeholder="Rua, número, bairro..." />
+    </div>
+    <div class="campo">
+      <label>TELEFONE</label>
+      <input type="tel" id="fTelefone" placeholder="(11) 99999-9999" />
+    </div>
+    <div class="campo">
+      <label>TEMPO DE ENTREGA</label>
+      <input type="text" id="fTempo" placeholder="Ex: 30-45 min" />
+    </div>
+    <div class="campo">
+      <label>URL DA IMAGEM</label>
+      <input type="url" id="fImagem" placeholder="https://..." />
+    </div>
+    <div class="campo">
+      <label>AVALIAÇÃO (0-5)</label>
+      <input type="number" id="fAvaliacao" placeholder="4.5" min="0" max="5" step="0.1" />
+    </div>
+
+    <button class="btn-salvar" id="btnSalvar" onclick="salvar()">Salvar restaurante</button>
+  </div>
+</div>
+
+<!-- MODAL CONFIRMAÇÃO DELETE -->
+<div class="modal-confirm" id="modalConfirm">
+  <div class="confirm-box">
+    <h3>Excluir restaurante?</h3>
+    <p>Essa ação não pode ser desfeita.</p>
+    <div class="confirm-acoes">
+      <button class="btn-cancelar" onclick="fecharConfirm()">Cancelar</button>
+      <button class="btn-confirmar" onclick="confirmarExclusao()">Excluir</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  const API = 'http://localhost:8000/restaurantes';
+  let editandoId   = null;
+  let excluindoId  = null;
+
+  // ── CARREGAR LISTA ────────────────────────────────────
+  async function carregar() {
+    const lista = document.getElementById('lista');
+    try {
+      const res  = await fetch(`${API}/`);
+      const data = await res.json();
+
+      if (!Array.isArray(data) || data.length === 0) {
+        lista.innerHTML = `
+          <div class="estado">
+            <div class="icone">🍽️</div>
+            <p>Nenhum restaurante cadastrado ainda.</p>
+          </div>`;
+        return;
+      }
+
+      lista.innerHTML = data.map(r => `
+        <div class="card">
+          ${r.imagem_url
+            ? `<img class="card-img" src="${r.imagem_url}" alt="${r.nome}" onerror="this.style.display='none'" />`
+            : `<div class="card-img-placeholder">🍽️</div>`
+          }
+          <div class="card-body">
+            <div class="card-nome">${r.nome}</div>
+            <div class="card-info">
+              ${r.categoria    ? `<span>🏷️ ${r.categoria}</span>` : ''}
+              ${r.tempo_entrega ? `<span>⏱️ ${r.tempo_entrega}</span>` : ''}
+              ${r.avaliacao    ? `<span>⭐ ${r.avaliacao}</span>` : ''}
+              ${r.telefone     ? `<span>📞 ${r.telefone}</span>` : ''}
+            </div>
+            <div class="card-acoes">
+              <button class="btn-editar" onclick="abrirModalEditar(${r.id})">✏️ Editar</button>
+              <button class="btn-excluir" onclick="abrirConfirm(${r.id})">🗑️ Excluir</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+    } catch (e) {
+      lista.innerHTML = `
+        <div class="estado">
+          <div class="icone">❌</div>
+          <p>Erro ao conectar com o servidor.<br>Verifique se o backend está rodando.</p>
+        </div>`;
+    }
+  }
+
+  // ── MODAL NOVO ────────────────────────────────────────
+  function abrirModalNovo() {
+    editandoId = null;
+    document.getElementById('modalTitulo').textContent = 'Novo Restaurante';
+    limparForm();
+    document.getElementById('modalOverlay').classList.add('aberto');
+  }
+
+  // ── MODAL EDITAR ──────────────────────────────────────
+  async function abrirModalEditar(id) {
+    try {
+      const res = await fetch(`${API}/${id}`);
+      const r   = await res.json();
+      editandoId = id;
+      document.getElementById('modalTitulo').textContent = 'Editar Restaurante';
+      document.getElementById('fNome').value      = r.nome        || '';
+      document.getElementById('fCategoria').value = r.categoria   || '';
+      document.getElementById('fDescricao').value = r.descricao   || '';
+      document.getElementById('fEndereco').value  = r.endereco    || '';
+      document.getElementById('fTelefone').value  = r.telefone    || '';
+      document.getElementById('fTempo').value     = r.tempo_entrega || '';
+      document.getElementById('fImagem').value    = r.imagem_url  || '';
+      document.getElementById('fAvaliacao').value = r.avaliacao   || '';
+      document.getElementById('modalOverlay').classList.add('aberto');
+    } catch {
+      mostrarToast('Erro ao carregar restaurante', 'erro');
+    }
+  }
+
+  function fecharModal() {
+    document.getElementById('modalOverlay').classList.remove('aberto');
+  }
+  function fecharModalSeFora(e) {
+    if (e.target === document.getElementById('modalOverlay')) fecharModal();
+  }
+
+  function limparForm() {
+    ['fNome','fCategoria','fDescricao','fEndereco','fTelefone','fTempo','fImagem','fAvaliacao']
+      .forEach(id => document.getElementById(id).value = '');
+  }
+
+  // ── SALVAR (criar ou editar) ──────────────────────────
+  async function salvar() {
+    const nome = document.getElementById('fNome').value.trim();
+    if (!nome) { mostrarToast('O nome é obrigatório!', 'erro'); return; }
+
+    const btn = document.getElementById('btnSalvar');
+    btn.disabled = true;
+    btn.textContent = 'Salvando...';
+
+    const payload = {
+      nome,
+      categoria:     document.getElementById('fCategoria').value.trim() || null,
+      descricao:     document.getElementById('fDescricao').value.trim() || null,
+      endereco:      document.getElementById('fEndereco').value.trim()  || null,
+      telefone:      document.getElementById('fTelefone').value.trim()  || null,
+      tempo_entrega: document.getElementById('fTempo').value.trim()     || null,
+      imagem_url:    document.getElementById('fImagem').value.trim()    || null,
+      avaliacao:     parseFloat(document.getElementById('fAvaliacao').value) || null,
+    };
+
+    try {
+      const url    = editandoId ? `${API}/${editandoId}` : `${API}/`;
+      const method = editandoId ? 'PUT' : 'POST';
+      const res    = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) throw new Error('Erro ao salvar');
+      mostrarToast(editandoId ? 'Restaurante atualizado!' : 'Restaurante criado!', 'sucesso');
+      fecharModal();
+      carregar();
+    } catch {
+      mostrarToast('Erro ao salvar restaurante', 'erro');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Salvar restaurante';
+    }
+  }
+
+  // ── EXCLUIR ───────────────────────────────────────────
+  function abrirConfirm(id) {
+    excluindoId = id;
+    document.getElementById('modalConfirm').classList.add('aberto');
+  }
+  function fecharConfirm() {
+    excluindoId = null;
+    document.getElementById('modalConfirm').classList.remove('aberto');
+  }
+  async function confirmarExclusao() {
+    if (!excluindoId) return;
+    try {
+      const res = await fetch(`${API}/${excluindoId}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error();
+      mostrarToast('Restaurante excluído!', 'sucesso');
+      fecharConfirm();
+      carregar();
+    } catch {
+      mostrarToast('Erro ao excluir', 'erro');
+      fecharConfirm();
+    }
+  }
+
+  // ── TOAST ─────────────────────────────────────────────
+  function mostrarToast(msg, tipo = '') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className   = `toast visivel ${tipo}`;
+    setTimeout(() => { t.className = 'toast'; }, 3000);
+  }
+
+  // Inicia
+  carregar();
+</script>
+</body>
+</html>
